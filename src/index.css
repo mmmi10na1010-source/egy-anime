@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0d0d0d;
+  --foreground: #e8e8e8;
+  --card: #161616;
+  --border: #262626;
+  --accent: #ffffff;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  * {
+    font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  body {
+    background-color: #0d0d0d;
+    color: #e8e8e8;
+    overflow-x: hidden;
+  }
+}
+
+.font-egyanime-logo {
+  font-family: 'Montserrat', 'Cairo', system-ui, sans-serif !important;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* EgyAnime Matte Obsidian & White Silver Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #0d0d0d;
+}
+::-webkit-scrollbar-thumb {
+  background: #333333;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ffffff;
+}
+
+.glow-egyanime {
+  box-shadow: 0 8px 28px -4px rgba(255, 255, 255, 0.08);
+}
+
+.border-egyanime-active {
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.bg-egyanime-card {
+  background: linear-gradient(180deg, #161616 0%, #0d0d0d 100%);
+}

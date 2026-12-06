@@ -1,0 +1,132 @@
+import React from 'react';
+
+interface EgyAnimeLogoProps {
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  withAnimation?: boolean;
+  onClick?: () => void;
+  className?: string;
+}
+
+export const playEgyAnimeIntroSound = () => {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(110, now);
+    osc1.frequency.exponentialRampToValueAtTime(34, now + 1.25);
+
+    gain1.gain.setValueAtTime(0.55, now);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'sawtooth';
+    osc2.frequency.setValueAtTime(220, now + 0.06);
+    osc2.frequency.exponentialRampToValueAtTime(440, now + 0.72);
+
+    gain2.gain.setValueAtTime(0.01, now);
+    gain2.gain.linearRampToValueAtTime(0.16, now + 0.18);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(750, now);
+    filter.frequency.linearRampToValueAtTime(2200, now + 0.35);
+    filter.frequency.exponentialRampToValueAtTime(320, now + 1.3);
+
+    osc2.connect(filter);
+    filter.connect(gain2);
+    gain2.connect(ctx.destination);
+
+    osc1.start(now);
+    osc2.start(now + 0.05);
+
+    osc1.stop(now + 1.5);
+    osc2.stop(now + 1.5);
+  } catch {
+    // Audio context may require user interaction
+  }
+};
+
+export const EgyAnimeLogo: React.FC<EgyAnimeLogoProps> = ({
+  size = 'md',
+  onClick,
+  className = ''
+}) => {
+  const sizeConfig = {
+    sm: {
+      text: 'text-lg sm:text-xl',
+      spacing: 'tracking-tight',
+      glow: 'drop-shadow-[0_2px_10px_rgba(255,255,255,0.28)]',
+      curveH: 'h-1 w-full max-w-[82px]'
+    },
+    md: {
+      text: 'text-xl sm:text-[26px]',
+      spacing: 'tracking-tight',
+      glow: 'drop-shadow-[0_2px_14px_rgba(255,255,255,0.34)]',
+      curveH: 'h-1.5 w-full max-w-[112px]'
+    },
+    lg: {
+      text: 'text-3xl sm:text-4xl',
+      spacing: 'tracking-tight',
+      glow: 'drop-shadow-[0_3px_18px_rgba(255,255,255,0.42)]',
+      curveH: 'h-2 w-full max-w-[152px]'
+    },
+    xl: {
+      text: 'text-4xl sm:text-6xl',
+      spacing: 'tracking-tight',
+      glow: 'drop-shadow-[0_4px_24px_rgba(255,255,255,0.52)]',
+      curveH: 'h-2.5 w-full max-w-[230px]'
+    }
+  }[size];
+
+  const handleClick = () => {
+    playEgyAnimeIntroSound();
+    if (onClick) onClick();
+  };
+
+  return (
+    <div
+      dir="ltr"
+      onClick={handleClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleClick();
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label="EgyAnime"
+      className={`group relative inline-flex flex-col items-start cursor-pointer select-none transition-transform duration-200 active:scale-95 ${className}`}
+      title="EgyAnime | ايجي أنمي"
+    >
+      {/* Brand Name: EGY ANIME - mostly pure crisp white matching witanime obsidian theme */}
+      <div
+        className={`font-egyanime-logo font-black uppercase flex items-baseline leading-none whitespace-nowrap ${sizeConfig.text} ${sizeConfig.spacing} ${sizeConfig.glow}`}
+      >
+        <span className="text-white font-black group-hover:text-neutral-100 transition-colors select-none">
+          EGY
+        </span>
+        <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-neutral-200 to-neutral-400 font-black ml-1.5 group-hover:brightness-110 transition-all select-none">
+          ANIME
+        </span>
+      </div>
+
+      {/* Sleek crisp white & silver underline accent bar matching B3/B4 */}
+      <div className={`mt-1 ${sizeConfig.curveH} relative overflow-hidden rounded-full`}>
+        <div className="w-full h-full bg-gradient-to-r from-transparent via-white to-neutral-400 opacity-90 group-hover:opacity-100 transition-opacity" />
+      </div>
+    </div>
+  );
+};

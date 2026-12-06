@@ -1,0 +1,6 @@
+{
+  "name": "ايجي أنمي EgyAnime | مسلسلات وأفلام أنمي مترجمة",
+  "description": "موقع ايجي أنمي EgyAnime الرسمي لمشاهدة وتحميل أحدث مسلسلات وأفلام الأنمي المترجمة للعربية (أنميات الموسم، أكشن، فانتازيا، دراما، أفلام أنمي) كاملة بأعلى جودة FHD مجاناً.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
