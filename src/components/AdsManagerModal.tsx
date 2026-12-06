@@ -78,6 +78,8 @@ export const AdsManagerModal: React.FC<AdsManagerModalProps> = ({
             <div className="flex flex-wrap gap-1.5 text-[11px]">
               {[
                 'Monetag Service Worker (#12435954)',
+                'Monetag OnClick (#12436036)',
+                'Monetag Vignette (#12436042)',
                 'Adsterra Popunder (EgyAnime)',
                 'Adsterra Social Bar (EgyAnime)',
                 'Adsterra Banner 320x50'

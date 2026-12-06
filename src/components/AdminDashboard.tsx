@@ -1012,6 +1012,9 @@ const OrganizedMediaEditorModal: React.FC<OrganizedMediaEditorModalProps> = ({
   const [keywordsInput, setKeywordsInput] = useState(initialItem?.keywords?.join('، ') || '');
   const [isFeatured, setIsFeatured] = useState(initialItem?.isFeatured || false);
   const [isEgyAnimeExclusive, setIsEgyAnimeExclusive] = useState(initialItem?.isEgyAnimeExclusive || false);
+  const [status, setStatus] = useState<'ongoing' | 'completed'>(
+    initialItem?.status || (initialItem?.categoryId === 'anime_seasonal' ? 'ongoing' : 'completed')
+  );
   const [downloadUrl, setDownloadUrl] = useState(initialItem?.downloadUrl || '');
 
   const showNotice = (msg: string) => {
@@ -1401,10 +1404,12 @@ const OrganizedMediaEditorModal: React.FC<OrganizedMediaEditorModalProps> = ({
       isFeatured,
       views: initialItem?.views || 0,
       isEgyAnimeExclusive,
+      status: type === 'series' ? status : 'completed',
       downloadUrl: downloadUrl.trim() || undefined,
       servers: type === 'movie' ? movieServers : undefined,
       seasons: type === 'series' ? seasons : undefined,
-      createdAt: initialItem?.createdAt || new Date().toISOString().slice(0, 10)
+      createdAt: initialItem?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString()
     };
 
     onSave(saved);
@@ -1791,6 +1796,18 @@ const OrganizedMediaEditorModal: React.FC<OrganizedMediaEditorModalProps> = ({
                     />
                     <span>تثبيت في البانر البارز الرئيسي (Hero Banner)</span>
                   </label>
+
+                  {type === 'series' && (
+                    <label className="flex items-center gap-2 text-xs font-semibold text-emerald-300 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={status === 'ongoing'}
+                        onChange={(e) => setStatus(e.target.checked ? 'ongoing' : 'completed')}
+                        className="rounded border-[#2f2f2f] text-emerald-400 focus:ring-0 w-4 h-4 accent-emerald-400"
+                      />
+                      <span>أنمي مستمر حالياً (عرض شارة «مستمر»)</span>
+                    </label>
+                  )}
                 </div>
               </div>
             ) : activeTab === 'seo' ? (

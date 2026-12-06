@@ -22,6 +22,9 @@ export const MediaCard: React.FC<MediaCardProps> = ({
 
   const latestEpisodeNum = getLatestEpisodeNumber(item);
   const resolvedImage = normalizeImageUrl(item.posterUrl || item.backdropUrl);
+  const isOngoing =
+    item.type === 'series' &&
+    (item.status === 'ongoing' || (!item.status && item.categoryId === 'anime_seasonal'));
 
   return (
     <div
@@ -58,10 +61,15 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0d0d0d]/85 via-[#0d0d0d]/35 to-transparent pointer-events-none" />
         <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#141414] via-[#141414]/80 to-transparent pointer-events-none group-hover:opacity-90 transition-opacity" />
 
-        <div className="absolute top-2 inset-x-2 flex items-start justify-between z-10 pointer-events-none">
+        <div className="absolute top-2 inset-x-2 flex items-start justify-between gap-1.5 z-10 pointer-events-none">
           {item.type === 'movie' ? (
             <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-white text-[#0d0d0d] shadow-sm uppercase tracking-wider">
               فيلم أنمي
+            </span>
+          ) : isOngoing ? (
+            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-500 text-[#052e16] shadow-md border border-emerald-300/60">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#052e16] animate-pulse" />
+              <span>مستمر</span>
             </span>
           ) : (
             <span />

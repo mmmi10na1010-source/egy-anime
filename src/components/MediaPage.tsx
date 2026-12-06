@@ -97,6 +97,9 @@ export const MediaPage: React.FC<MediaPageProps> = ({
 
   const isEpisodeView = isSeries && mode === 'episode' && Boolean(resolvedEpisode);
   const latestEpisodeNum = getLatestEpisodeNumber(item);
+  const isOngoing =
+    item.type === 'series' &&
+    (item.status === 'ongoing' || (!item.status && item.categoryId === 'anime_seasonal'));
 
   useEffect(() => {
     const isPlayablePage = item.type === 'movie' || isEpisodeView;
@@ -264,6 +267,12 @@ export const MediaPage: React.FC<MediaPageProps> = ({
                   <span className="text-xs px-2.5 py-0.5 rounded-md bg-white text-[#0d0d0d] font-black">
                     أنمي مترجم
                   </span>
+                  {isOngoing && (
+                    <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-md bg-emerald-500 text-[#052e16] font-black border border-emerald-300/60">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#052e16] animate-pulse" />
+                      <span>مستمر</span>
+                    </span>
+                  )}
                   {resolvedSeason && (
                     <span className="text-xs px-2.5 py-0.5 rounded-md bg-[#1c1c1c] border border-[#2f2f2f] text-neutral-200 font-semibold">
                       {resolvedSeason.title}
@@ -460,6 +469,12 @@ export const MediaPage: React.FC<MediaPageProps> = ({
                   <span className="text-xs px-2.5 py-0.5 rounded-md bg-white text-[#0d0d0d] font-black">
                     {item.type === 'movie' ? 'فيلم أنمي' : 'مسلسل أنمي'}
                   </span>
+                  {isOngoing && (
+                    <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-md bg-emerald-500 text-[#052e16] font-black border border-emerald-300/60">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#052e16] animate-pulse" />
+                      <span>مستمر</span>
+                    </span>
+                  )}
                   {isSeries && latestEpisodeNum !== null && (
                     <div className="flex items-center shadow-md rounded-md overflow-hidden border border-white/40">
                       <span className="bg-[#1c1c1c] text-white text-xs font-black px-2 py-0.5">

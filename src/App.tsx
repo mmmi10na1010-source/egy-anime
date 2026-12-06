@@ -765,12 +765,10 @@ export default function App() {
               </div>
             ) : (
               <>
-                <Top10Row
+                <LatestEpisodesRow
                   items={mediaItems}
-                  onPlay={(target) => navigateToMedia(target, true)}
+                  onPlayEpisode={(item, epId) => navigateToEpisode(item, epId)}
                   onOpenDetails={(target) => navigateToMedia(target, false)}
-                  isSavedInList={isSavedInList}
-                  onToggleList={handleToggleWatchlist}
                 />
 
                 {adSettings.isEnabled && adSettings.homeBannerHtml?.trim() && (
@@ -783,10 +781,12 @@ export default function App() {
                   </div>
                 )}
 
-                <LatestEpisodesRow
+                <Top10Row
                   items={mediaItems}
-                  onPlayEpisode={(item, epId) => navigateToEpisode(item, epId)}
+                  onPlay={(target) => navigateToMedia(target, true)}
                   onOpenDetails={(target) => navigateToMedia(target, false)}
+                  isSavedInList={isSavedInList}
+                  onToggleList={handleToggleWatchlist}
                 />
 
                 <div id="section-anime_seasonal">
@@ -929,8 +929,29 @@ export default function App() {
             </p>
           </div>
 
-          {isAdmin && !isWatchRoute && (
-            <div className="flex flex-wrap items-center justify-center gap-6 text-neutral-400">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-neutral-300">
+            <a
+              href="https://kube-movie.mmmi10na1010.workers.dev/"
+              rel="noopener"
+              className="px-3 py-1.5 rounded-lg bg-[#1a1a1a] border border-[#262626] hover:border-white/70 hover:text-white transition-colors"
+            >
+              كيوبي موفي KuBe Movie
+            </a>
+            <a
+              href="https://egy-turk.mmmi10na1010.workers.dev/"
+              rel="noopener"
+              className="px-3 py-1.5 rounded-lg bg-[#1a1a1a] border border-[#262626] hover:border-white/70 hover:text-white transition-colors"
+            >
+              ايجي تورك EGY TURK
+            </a>
+            <a
+              href="https://egyflix.mmmi10na1010.workers.dev/"
+              rel="noopener"
+              className="px-3 py-1.5 rounded-lg bg-[#1a1a1a] border border-[#262626] hover:border-white/70 hover:text-white transition-colors"
+            >
+              ايجي فليكس EGYFLIX
+            </a>
+            {isAdmin && !isWatchRoute && (
               <button
                 onClick={() => setIsAdminDashboardOpen(true)}
                 className="hover:text-white transition-colors flex items-center gap-1 font-medium"
@@ -938,8 +959,8 @@ export default function App() {
                 <Shield className="w-3.5 h-3.5 text-white" />
                 <span>لوحة تحكم المشرف</span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         <div className="max-w-7xl mx-auto mt-6 pt-5 border-t border-[#262626] flex flex-col sm:flex-row items-center justify-between text-[11px] text-neutral-500 gap-2">

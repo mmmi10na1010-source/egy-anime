@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ايجي أنمي EgyAnime | موقع مشاهدة وتحميل مسلسلات وأفلام الأنمي المترجمة</title>
     <meta name="description" content="موقع ايجي أنمي EgyAnime الرسمي لمشاهدة وتحميل أحدث مسلسلات وأفلام الأنمي المترجمة للعربية (أنميات الموسم، أكشن، فانتازيا، دراما، أفلام أنمي) كاملة مجاناً وبأعلى جودة FHD." />
-    <meta name="keywords" content="ايجي أنمي, EgyAnime, egyanime, انمي مترجم, مشاهدة انمي اون لاين, تحميل انمي, انميات الموسم 2026, افلام انمي مترجمة, WitAnime, شونين, ايسيكاي" />
+    <meta name="keywords" content="ايجي أنمي, ايجي انمي, إيجي أنمي, موقع ايجي أنمي, EgyAnime, egyanime, انمي مترجم, مشاهدة انمي اون لاين, تحميل انمي, انميات الموسم 2026, افلام انمي مترجمة, شونين, ايسيكاي" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" id="egyanime-canonical-link" href="https://egy-anime.mmmi10na1010.workers.dev/" />
@@ -26,6 +26,8 @@
     <link rel="preconnect" href="https://images.witanime.site" crossorigin>
     <link rel="preconnect" href="https://aarems.org" crossorigin>
     <link rel="preconnect" href="https://bancadeltempoidea.org" crossorigin>
+    <link rel="preconnect" href="https://al5sm.com" crossorigin>
+    <link rel="preconnect" href="https://n6wxm.com" crossorigin>
     <link rel="preconnect" href="https://3nbf4.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
     <script id="egyanime-schema-jsonld" type="application/ld+json">
@@ -37,7 +39,7 @@
           "@id": "/#website",
           "url": "/",
           "name": "ايجي أنمي EgyAnime",
-          "alternateName": ["ايجي أنمي", "موقع ايجي أنمي", "EgyAnime", "egyanime", "EGY ANIME"],
+          "alternateName": ["ايجي أنمي", "ايجي انمي", "إيجي أنمي", "إيجي انمي", "موقع ايجي أنمي", "EgyAnime", "egyanime", "EGY ANIME"],
           "description": "موقع ايجي أنمي EgyAnime الرسمي لمشاهدة أحدث مسلسلات وأفلام الأنمي المترجمة",
           "inLanguage": "ar",
           "potentialAction": {
@@ -50,7 +52,12 @@
           "@type": "Organization",
           "@id": "/#organization",
           "name": "ايجي أنمي EgyAnime",
-          "url": "/"
+          "url": "/",
+          "sameAs": [
+            "https://kube-movie.mmmi10na1010.workers.dev/",
+            "https://egy-turk.mmmi10na1010.workers.dev/",
+            "https://egyflix.mmmi10na1010.workers.dev/"
+          ]
         }
       ]
     }
@@ -79,6 +86,17 @@
       </section>
     </div><!-- EGYANIME_SEO_ROOT_END -->
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+        });
+      }
+    </script>
+    <!-- Monetag OnClick (EgyAnime) -->
+    <script>(function(s){s.dataset.zone='12436036',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
+    <!-- Monetag Vignette (EgyAnime) -->
+    <script>(function(s){s.dataset.zone='12436042',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
     <!-- Adsterra Social Bar (EgyAnime) -->
     <script data-cfasync="false" src="https://bancadeltempoidea.org/14/f58fbd73115b9c5d4b3801eb486f46f4"></script>
   </body>

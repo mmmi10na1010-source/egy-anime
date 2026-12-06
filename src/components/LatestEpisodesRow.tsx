@@ -58,7 +58,14 @@ export const LatestEpisodesRow: React.FC<LatestEpisodesRowProps> = ({
       }
     });
 
-    return list.slice(0, 18);
+    return list
+      .sort((a, b) => {
+        const tA = (a.item.updatedAt || a.item.createdAt) ? new Date(a.item.updatedAt || a.item.createdAt).getTime() : 0;
+        const tB = (b.item.updatedAt || b.item.createdAt) ? new Date(b.item.updatedAt || b.item.createdAt).getTime() : 0;
+        if (tB !== tA) return tB - tA;
+        return b.episodeNumber - a.episodeNumber;
+      })
+      .slice(0, 18);
   }, [items]);
 
   const scroll = (direction: 'left' | 'right') => {
@@ -113,6 +120,9 @@ export const LatestEpisodesRow: React.FC<LatestEpisodesRowProps> = ({
           const resolvedImg = normalizeImageUrl(item.posterUrl || item.backdropUrl);
           const epUrl = getEpisodeUrl(item.id, episodeNumber);
           const fullTitle = `مشاهدة أنمي ${item.title} الحلقة ${episodeNumber} مترجمة HD`;
+          const isOngoing =
+            item.type === 'series' &&
+            (item.status === 'ongoing' || (!item.status && item.categoryId === 'anime_seasonal'));
 
           return (
             <div
@@ -154,6 +164,13 @@ export const LatestEpisodesRow: React.FC<LatestEpisodesRowProps> = ({
                     {episodeNumber}
                   </span>
                 </div>
+
+                {isOngoing && (
+                  <div className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500 text-[#052e16] text-[10px] font-black shadow-md border border-emerald-300/60">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#052e16] animate-pulse" />
+                    <span>مستمر</span>
+                  </div>
+                )}
 
                 <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover/card:opacity-100 transition-opacity">
                   <div className="w-11 h-11 rounded-full bg-white text-[#0d0d0d] flex items-center justify-center shadow-lg transform scale-90 group-hover/card:scale-100 transition-transform">

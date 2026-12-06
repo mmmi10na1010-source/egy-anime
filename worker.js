@@ -371,7 +371,7 @@ function injectCatalogSeoIntoHtml(html, origin, tab, items) {
         '@id': `${origin}/#website`,
         url: `${origin}/`,
         name: 'ايجي أنمي EgyAnime',
-        alternateName: ['ايجي أنمي', 'موقع ايجي أنمي', 'EgyAnime', 'egyanime', 'EGY ANIME'],
+        alternateName: ['ايجي أنمي', 'ايجي انمي', 'إيجي أنمي', 'إيجي انمي', 'موقع ايجي أنمي', 'EgyAnime', 'egyanime', 'EGY ANIME'],
         description: meta.description,
         inLanguage: 'ar',
         potentialAction: {
@@ -379,6 +379,17 @@ function injectCatalogSeoIntoHtml(html, origin, tab, items) {
           target: `${origin}/?search={search_term_string}`,
           'query-input': 'required name=search_term_string'
         }
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${origin}/#organization`,
+        name: 'ايجي أنمي EgyAnime',
+        url: `${origin}/`,
+        sameAs: [
+          'https://kube-movie.mmmi10na1010.workers.dev/',
+          'https://egy-turk.mmmi10na1010.workers.dev/',
+          'https://egyflix.mmmi10na1010.workers.dev/'
+        ]
       },
       {
         '@type': 'ItemList',
@@ -409,7 +420,7 @@ function injectCatalogSeoIntoHtml(html, origin, tab, items) {
     meta.heading
   )}</h1><p style="color:#a3a3a3;font-size:14px;">${escapeHtml(
     meta.description
-  )}</p></header><nav style="margin:16px 0;"><a href="/">الرئيسية</a> | <a href="/?tab=seasonal">أنميات الموسم</a> | <a href="/?tab=action">أكشن وشونين</a> | <a href="/?tab=fantasy">فانتازيا وإيسيكاي</a> | <a href="/?tab=drama">دراما وغموض</a> | <a href="/?tab=movies">أفلام أنمي</a> | <a href="/?tab=series">جميع المسلسلات</a> | <a href="https://egyflix.mmmi10na1010.workers.dev/">EGYFLIX</a> | <a href="https://egy-turk.mmmi10na1010.workers.dev/">EGY TURK</a></nav><section><h2>أحدث أعمال وحلقات الأنمي المترجمة</h2><ul style="line-height:2;">${catalogLinksHtml}</ul></section></article></div>`;
+  )}</p></header><nav style="margin:16px 0;"><a href="/">الرئيسية</a> | <a href="/?tab=seasonal">أنميات الموسم</a> | <a href="/?tab=action">أكشن وشونين</a> | <a href="/?tab=fantasy">فانتازيا وإيسيكاي</a> | <a href="/?tab=drama">دراما وغموض</a> | <a href="/?tab=movies">أفلام أنمي</a> | <a href="/?tab=series">جميع المسلسلات</a> | <a href="https://kube-movie.mmmi10na1010.workers.dev/">KuBe Movie كيوبي موفي</a> | <a href="https://egy-turk.mmmi10na1010.workers.dev/">EGY TURK ايجي تورك</a> | <a href="https://egyflix.mmmi10na1010.workers.dev/">EGYFLIX ايجي فليكس</a></nav><section><h2>أحدث أعمال وحلقات الأنمي المترجمة</h2><ul style="line-height:2;">${catalogLinksHtml}</ul></section></article></div>`;
 
   let out = html;
   out = out.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(meta.title)}</title>`);

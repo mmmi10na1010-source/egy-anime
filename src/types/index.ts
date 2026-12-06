@@ -92,11 +92,13 @@ export interface MediaItem {
   isFeatured?: boolean;
   views: number;
   isEgyAnimeExclusive?: boolean;
+  status?: 'ongoing' | 'completed';
   keywords?: string[];
   servers?: ServerSource[];
   downloadUrl?: string;
   seasons?: Season[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface AdminUser {
