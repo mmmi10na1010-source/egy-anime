@@ -26,6 +26,9 @@ function getShellHtml() {
   if (cachedShellHtml) return cachedShellHtml;
   const loaded = readFirstExisting([
     path.join(__dirname, '_shell.html'),
+    path.join(__dirname, '..', 'dist', '_shell.html'),
+    path.join(__dirname, '..', 'dist', 'index.html'),
+    path.join(__dirname, '..', 'index.html'),
     path.join(process.cwd(), 'dist', '_shell.html'),
     path.join(process.cwd(), 'dist', 'index.html'),
     path.join(process.cwd(), 'index.html')
@@ -41,6 +44,7 @@ function getFallbackSitemap() {
   if (cachedFallbackSitemap) return cachedFallbackSitemap;
   const loaded = readFirstExisting([
     path.join(__dirname, '_fallback_sitemap.xml'),
+    path.join(__dirname, '..', 'public', 'sitemap.xml'),
     path.join(process.cwd(), 'public', 'sitemap.xml')
   ]);
   if (loaded) cachedFallbackSitemap = loaded;
@@ -102,7 +106,7 @@ export default async function handler(req, res) {
               });
             }
           }
-          if (assetUrl.pathname === '/index.html' || !path.extname(assetUrl.pathname)) {
+          if (assetUrl.pathname === '/' || assetUrl.pathname === '/index.html' || !path.extname(assetUrl.pathname)) {
             return new Response(getShellHtml(), {
               status: 200,
               headers: { 'content-type': 'text/html; charset=utf-8' }

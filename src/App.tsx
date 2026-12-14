@@ -188,7 +188,8 @@ export default function App() {
     setRoute({
       mode: 'details',
       watchId: item.id,
-      autoplay
+      autoplay,
+      isPlay: autoplay && item.type === 'movie'
     });
     pushPath(autoplay && item.type === 'movie' ? getMoviePlayUrl(item.id) : getMediaUrl(item.id));
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -252,9 +253,21 @@ export default function App() {
     }
   }, [activeRouteItem, route.mode, route.epParam, pushPath]);
 
+  const isInvalidEpisodeRoute = useMemo(() => {
+    if (route.mode !== 'episode' || !activeRouteItem) return false;
+    if (activeRouteItem.type === 'movie') return true;
+    const targetNum = Number(route.epParam);
+    for (const s of activeRouteItem.seasons || []) {
+      const found = s.episodes?.find(
+        e => e.episodeNumber === targetNum || String(e.id) === String(route.epParam)
+      );
+      if (found) return false;
+    }
+    return true;
+  }, [route.mode, route.epParam, activeRouteItem]);
+
   useEffect(() => {
     const origin = window.location.origin;
-
     const setMeta = (name: string, content: string, isProperty = false) => {
       const attr = isProperty ? 'property' : 'name';
       let meta = document.querySelector(`meta[${attr}="${name}"]`);
@@ -286,42 +299,75 @@ export default function App() {
         if (existing) existing.remove();
         return;
       }
-      const linkEl = (existing || document.createElement('link')) as HTMLLinkElement;
+      const linkEl = (existing as HTMLLinkElement) || document.createElement('link');
       linkEl.setAttribute('rel', rel);
       linkEl.setAttribute('href', href);
       linkEl.setAttribute('data-egyanime-nav', 'true');
       if (!existing) document.head.appendChild(linkEl);
     };
 
-    if (activeRouteItem && route.mode !== 'home') {
-      const isMovie = activeRouteItem.type === 'movie';
+    let script = document.getElementById('egyanime-schema-jsonld') as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement('script');
+      script.id = 'egyanime-schema-jsonld';
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
+    }
 
+    const is404 =
+      route.mode === 'notfound' ||
+      (route.mode !== 'home' && isCatalogLoaded && (!activeRouteItem || isInvalidEpisodeRoute));
+
+    if (is404) {
+      setRelLink('prev', null);
+      setRelLink('next', null);
+      const pageTitle = 'الصفحة غير موجودة (404) | ايجي أنمي EgyAnime';
+      const metaDesc = 'عذراً، الصفحة أو الأنمي المطلوب غير متوفر حالياً على منصة ايجي أنمي EgyAnime.';
+      document.title = pageTitle;
+      setMeta('robots', 'noindex, nofollow');
+      setMeta('googlebot', 'noindex, nofollow');
+      setMeta('description', metaDesc);
+      setMeta('og:title', pageTitle, true);
+      setMeta('og:description', metaDesc, true);
+      setMeta('og:url', `${origin}/`, true);
+      setCanonical(`${origin}/`);
+      script.text = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: pageTitle,
+        description: metaDesc,
+        url: `${origin}/`,
+        inLanguage: 'ar'
+      });
+      return;
+    }
+
+    if (activeRouteItem && (route.mode === 'details' || route.mode === 'episode')) {
+      const isMovie = activeRouteItem.type === 'movie';
       let currentEpNumber: number | null = null;
       let prevEpUrl: string | null = null;
       let nextEpUrl: string | null = null;
       let matchedEpisodeDesc = '';
+      let matchedSeasonNum = 1;
 
       if (!isMovie && route.mode === 'episode' && activeRouteItem.seasons) {
-        const targetNum = Number(route.epParam);
+        const flatEps: Array<{ seasonNum: number; epNum: number; desc: string }> = [];
         for (const s of activeRouteItem.seasons) {
-          const eps = (s.episodes || []).slice().sort((a, b) => (a.episodeNumber || 0) - (b.episodeNumber || 0));
-          const idx = eps.findIndex(
-            e => e.episodeNumber === targetNum || String(e.id) === String(route.epParam)
-          );
-          if (idx >= 0) {
-            const found = eps[idx];
-            if (typeof found.episodeNumber === 'number') {
-              currentEpNumber = found.episodeNumber;
-              matchedEpisodeDesc = found.description || '';
-              if (idx > 0 && eps[idx - 1]?.episodeNumber !== undefined) {
-                prevEpUrl = `${origin}${getEpisodeUrl(activeRouteItem.id, eps[idx - 1].episodeNumber)}`;
-              }
-              if (idx < eps.length - 1 && eps[idx + 1]?.episodeNumber !== undefined) {
-                nextEpUrl = `${origin}${getEpisodeUrl(activeRouteItem.id, eps[idx + 1].episodeNumber)}`;
-              }
+          for (const e of s.episodes || []) {
+            if (typeof e.episodeNumber === 'number') {
+              flatEps.push({ seasonNum: s.seasonNumber || 1, epNum: e.episodeNumber, desc: e.description || '' });
             }
-            break;
           }
+        }
+        flatEps.sort((a, b) => a.epNum - b.epNum);
+        const targetNum = Number(route.epParam);
+        const idx = flatEps.findIndex(e => e.epNum === targetNum);
+        if (idx >= 0) {
+          currentEpNumber = flatEps[idx].epNum;
+          matchedSeasonNum = flatEps[idx].seasonNum;
+          matchedEpisodeDesc = flatEps[idx].desc;
+          if (idx > 0) prevEpUrl = `${origin}${getEpisodeUrl(activeRouteItem.id, flatEps[idx - 1].epNum)}`;
+          if (idx < flatEps.length - 1) nextEpUrl = `${origin}${getEpisodeUrl(activeRouteItem.id, flatEps[idx + 1].epNum)}`;
         }
       }
 
@@ -333,34 +379,26 @@ export default function App() {
 
       const engSuffix = activeRouteItem.originalTitle ? ` (${activeRouteItem.originalTitle})` : '';
       const pageTitle = isMovie
-        ? `مشاهدة فيلم الأنمي ${activeRouteItem.title}${engSuffix} مترجم كامل HD | ايجي أنمي EgyAnime`
+        ? `مشاهدة فيلم الأنمي ${activeRouteItem.title}${engSuffix} (${activeRouteItem.releaseYear}) مترجم كامل HD | ايجي أنمي EgyAnime`
         : currentEpNumber !== null
           ? `مشاهدة أنمي ${activeRouteItem.title} الحلقة ${currentEpNumber} مترجمة HD اون لاين | ايجي أنمي EgyAnime`
-          : `مشاهدة أنمي ${activeRouteItem.title}${engSuffix} كامل مترجم بجودة عالية FHD | ايجي أنمي EgyAnime`;
+          : `مشاهدة أنمي ${activeRouteItem.title}${engSuffix} (${activeRouteItem.releaseYear}) كامل مترجم FHD | ايجي أنمي EgyAnime`;
 
       const metaDesc = isMovie
-        ? `مشاهدة وتحميل فيلم الأنمي ${activeRouteItem.title}${engSuffix} (${activeRouteItem.releaseYear}) ${activeRouteItem.genres?.join('، ') || ''} مترجم كامل بجودة 1080p FHD مع سيرفرات سريعة على ايجي أنمي EgyAnime.`
+        ? `مشاهدة وتحميل فيلم الأنمي ${activeRouteItem.title}${engSuffix} (${activeRouteItem.releaseYear}) ${activeRouteItem.genres?.join('، ') || ''} مترجم كامل بجودة 1080p FHD على ايجي أنمي EgyAnime.`
         : currentEpNumber !== null
-          ? `مشاهدة وتحميل أنمي ${activeRouteItem.title} الحلقة ${currentEpNumber} (${activeRouteItem.releaseYear}) مترجمة كاملة بجودة عالية 1080p FHD بدون تقطيع على ايجي أنمي EgyAnime.`
-          : `مشاهدة وتحميل أنمي ${activeRouteItem.title}${engSuffix} (${activeRouteItem.releaseYear}) كامل جميع الحلقات مترجم بجودة 1080p FHD مع سيرفرات مشاهدة مباشرة على ايجي أنمي EgyAnime.`;
+          ? `مشاهدة وتحميل أنمي ${activeRouteItem.title} الحلقة ${currentEpNumber} (${activeRouteItem.releaseYear}) مترجمة كاملة بجودة عالية 1080p FHD على ايجي أنمي EgyAnime.`
+          : `مشاهدة وتحميل أنمي ${activeRouteItem.title}${engSuffix} (${activeRouteItem.releaseYear}) كامل جميع الحلقات مترجم بجودة 1080p FHD على ايجي أنمي EgyAnime.`;
 
-      const posterImg = activeRouteItem.posterUrl || activeRouteItem.backdropUrl || `${origin}/favicon.ico`;
-      const uploadIso =
-        typeof activeRouteItem.createdAt === 'string' && activeRouteItem.createdAt
-          ? activeRouteItem.createdAt
-          : `${activeRouteItem.releaseYear || 2026}-01-01T00:00:00Z`;
-
-      const epKeywords = [
-        ...(activeRouteItem.keywords || []),
-        currentEpNumber !== null ? `أنمي ${activeRouteItem.title} الحلقة ${currentEpNumber}` : `أنمي ${activeRouteItem.title}`,
-        currentEpNumber !== null ? `Watch ${activeRouteItem.title} Episode ${currentEpNumber}` : `${activeRouteItem.title} Subbed`,
-        'ايجي أنمي',
-        'EgyAnime'
-      ];
+      const posterImg = activeRouteItem.posterUrl || activeRouteItem.backdropUrl || '';
+      const robotsValue = route.isPlay
+        ? 'noindex, follow'
+        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
       document.title = pageTitle;
+      setMeta('robots', robotsValue);
+      setMeta('googlebot', robotsValue);
       setMeta('description', metaDesc);
-      setMeta('keywords', Array.from(new Set(epKeywords)).join('، '));
       setMeta('og:title', pageTitle, true);
       setMeta('og:description', metaDesc, true);
       setMeta('og:url', currentUrl, true);
@@ -375,14 +413,6 @@ export default function App() {
       setMeta('og:type', isMovie ? 'video.movie' : currentEpNumber !== null ? 'video.episode' : 'video.tv_show', true);
       setMeta('twitter:title', pageTitle);
       setMeta('twitter:description', metaDesc);
-
-      let script = document.getElementById('egyanime-schema-jsonld') as HTMLScriptElement | null;
-      if (!script) {
-        script = document.createElement('script');
-        script.id = 'egyanime-schema-jsonld';
-        script.type = 'application/ld+json';
-        document.head.appendChild(script);
-      }
 
       const categoryNames: Record<string, string> = {
         anime_seasonal: 'أنميات الموسم المستمرة مترجمة',
@@ -401,120 +431,110 @@ export default function App() {
       const catLabel = categoryNames[activeRouteItem.categoryId] || 'مسلسلات وأفلام أنمي مترجمة';
       const catTab = categoryTabs[activeRouteItem.categoryId] || 'home';
 
-      const graphNodes: Record<string, any>[] = [
-        {
-          '@type': isMovie ? 'Movie' : currentEpNumber !== null ? 'TVEpisode' : 'TVSeries',
-          'name': isMovie
-            ? activeRouteItem.title
-            : currentEpNumber !== null
-              ? `${activeRouteItem.title} الحلقة ${currentEpNumber}`
-              : activeRouteItem.title,
-          'alternateName': activeRouteItem.originalTitle || undefined,
-          'headline': pageTitle,
-          'episodeNumber': currentEpNumber ?? undefined,
-          'partOfSeries': !isMovie
-            ? {
+      const mainEntity: Record<string, unknown> = isMovie
+        ? {
+            '@type': 'Movie',
+            name: activeRouteItem.title,
+            alternateName: activeRouteItem.originalTitle || undefined,
+            image: posterImg || undefined,
+            description: activeRouteItem.synopsis || metaDesc,
+            datePublished: `${activeRouteItem.releaseYear}-01-01`,
+            genre: activeRouteItem.genres,
+            inLanguage: 'ar',
+            url: currentUrl
+          }
+        : currentEpNumber !== null
+          ? {
+              '@type': 'TVEpisode',
+              name: `${activeRouteItem.title} - الحلقة ${currentEpNumber}`,
+              episodeNumber: currentEpNumber,
+              description: matchedEpisodeDesc || activeRouteItem.synopsis || metaDesc,
+              image: posterImg || undefined,
+              inLanguage: 'ar',
+              url: currentUrl,
+              partOfSeason: {
+                '@type': 'TVSeason',
+                seasonNumber: matchedSeasonNum,
+                name: `الموسم ${matchedSeasonNum}`
+              },
+              partOfSeries: {
                 '@type': 'TVSeries',
-                'name': activeRouteItem.title,
-                'url': `${origin}${getMediaUrl(activeRouteItem.id)}`
+                name: activeRouteItem.title,
+                url: `${origin}${getMediaUrl(activeRouteItem.id)}`
               }
-            : undefined,
-          'image': posterImg,
-          'description': matchedEpisodeDesc || activeRouteItem.synopsis || metaDesc,
-          'datePublished': `${activeRouteItem.releaseYear}-01-01`,
-          'genre': activeRouteItem.genres,
-          'inLanguage': 'ar',
-          'url': currentUrl,
-          'aggregateRating': {
-            '@type': 'AggregateRating',
-            'ratingValue': activeRouteItem.rating || 8.6,
-            'bestRating': 10,
-            'ratingCount':
-              activeRouteItem.views && activeRouteItem.views > 20 ? activeRouteItem.views : 1850
-          },
-          'offers': {
-            '@type': 'Offer',
-            'price': '0',
-            'priceCurrency': 'USD',
-            'availability': 'https://schema.org/InStock',
-            'url': currentUrl
-          }
-        },
-        {
-          '@type': 'BreadcrumbList',
-          'itemListElement': [
-            {
-              '@type': 'ListItem',
-              'position': 1,
-              'name': 'الرئيسية',
-              'item': `${origin}/`
-            },
-            {
-              '@type': 'ListItem',
-              'position': 2,
-              'name': catLabel,
-              'item': `${origin}${getHomeUrl(catTab)}`
-            },
-            {
-              '@type': 'ListItem',
-              'position': 3,
-              'name': activeRouteItem.title,
-              'item': `${origin}${getMediaUrl(activeRouteItem.id)}`
-            },
-            ...(currentEpNumber !== null
-              ? [
-                  {
-                    '@type': 'ListItem',
-                    'position': 4,
-                    'name': `الحلقة ${currentEpNumber}`,
-                    'item': currentUrl
-                  }
-                ]
-              : [])
-          ]
-        }
-      ];
-
-      if (isMovie || currentEpNumber !== null) {
-        graphNodes.push({
-          '@type': 'VideoObject',
-          'name': pageTitle,
-          'description': matchedEpisodeDesc || metaDesc,
-          'thumbnailUrl': [posterImg, activeRouteItem.backdropUrl].filter(Boolean),
-          'uploadDate': uploadIso,
-          'inLanguage': 'ar',
-          'embedUrl': currentUrl,
-          'url': currentUrl,
-          'potentialAction': {
-            '@type': 'WatchAction',
-            'target': currentUrl
-          }
-        });
-      }
+            }
+          : {
+              '@type': 'TVSeries',
+              name: activeRouteItem.title,
+              alternateName: activeRouteItem.originalTitle || undefined,
+              image: posterImg || undefined,
+              description: activeRouteItem.synopsis || metaDesc,
+              datePublished: `${activeRouteItem.releaseYear}-01-01`,
+              genre: activeRouteItem.genres,
+              numberOfSeasons: activeRouteItem.seasons?.length || undefined,
+              inLanguage: 'ar',
+              url: currentUrl
+            };
 
       script.text = JSON.stringify({
         '@context': 'https://schema.org',
-        '@graph': graphNodes
+        '@graph': [
+          mainEntity,
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${origin}/` },
+              { '@type': 'ListItem', position: 2, name: catLabel, item: `${origin}${getHomeUrl(catTab)}` },
+              { '@type': 'ListItem', position: 3, name: activeRouteItem.title, item: `${origin}${getMediaUrl(activeRouteItem.id)}` },
+              ...(currentEpNumber !== null
+                ? [{ '@type': 'ListItem', position: 4, name: `الحلقة ${currentEpNumber}`, item: currentUrl }]
+                : [])
+            ]
+          }
+        ]
       });
     } else if (searchQuery.trim()) {
       setRelLink('prev', null);
       setRelLink('next', null);
-      document.title = `بحث عن "${searchQuery}" - مسلسلات وأفلام أنمي | ايجي أنمي EgyAnime`;
+      const searchTitle = `نتائج البحث عن "${searchQuery.trim()}" | ايجي أنمي EgyAnime`;
+      const searchDesc = `نتائج البحث عن ${searchQuery.trim()} في مسلسلات وأفلام الأنمي على ايجي أنمي EgyAnime.`;
+      document.title = searchTitle;
+      setMeta('robots', 'noindex, follow');
+      setMeta('googlebot', 'noindex, follow');
+      setMeta('description', searchDesc);
+      setMeta('og:title', searchTitle, true);
+      setMeta('og:description', searchDesc, true);
+      setMeta('og:url', `${origin}/`, true);
+      setCanonical(`${origin}/`);
     } else {
       setRelLink('prev', null);
       setRelLink('next', null);
-      document.title = 'ايجي أنمي EgyAnime | موقع مشاهدة وتحميل مسلسلات وأفلام الأنمي المترجمة';
+      const isMyList = activeTab === 'mylist';
+      const tabTitles: Record<string, string> = {
+        home: 'ايجي أنمي EgyAnime | موقع مشاهدة وتحميل مسلسلات وأفلام الأنمي المترجمة',
+        seasonal: 'أنميات الموسم المستمرة مترجمة كاملة HD | ايجي أنمي EgyAnime',
+        action: 'أنميات أكشن وشونين وقتال مترجمة HD | ايجي أنمي EgyAnime',
+        fantasy: 'أنميات فانتازيا وإيسيكاي وسحر مترجمة كاملة HD | ايجي أنمي EgyAnime',
+        drama: 'أنميات دراما وغموض ونفسي مترجمة HD | ايجي أنمي EgyAnime',
+        movies: 'أفلام أنمي سينمائية مترجمة كاملة 4K HD | ايجي أنمي EgyAnime',
+        series: 'جميع مسلسلات الأنمي المترجمة كاملة HD | ايجي أنمي EgyAnime',
+        mylist: 'قائمتي الخاصة | ايجي أنمي EgyAnime'
+      };
+      const pageTitle = tabTitles[activeTab] || tabTitles.home;
       const homeDesc =
         'موقع ايجي أنمي EgyAnime الرسمي لمشاهدة وتحميل أحدث مسلسلات وأفلام الأنمي المترجمة للعربية (أنميات الموسم، أكشن، فانتازيا، دراما، أفلام أنمي) كاملة مجاناً وبأعلى جودة FHD.';
-      const canonicalHome = activeTab && activeTab !== 'home' ? `${origin}${getHomeUrl(activeTab)}` : `${origin}/`;
+      const canonicalHome = activeTab && activeTab !== 'home' && !isMyList ? `${origin}${getHomeUrl(activeTab)}` : `${origin}/`;
+      const robotsVal = isMyList ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+      document.title = pageTitle;
+      setMeta('robots', robotsVal);
+      setMeta('googlebot', robotsVal);
       setMeta('description', homeDesc);
-      setMeta('og:title', 'ايجي أنمي EgyAnime | مسلسلات وأفلام أنمي مترجمة', true);
+      setMeta('og:title', pageTitle, true);
       setMeta('og:description', homeDesc, true);
       setMeta('og:url', canonicalHome, true);
       setCanonical(canonicalHome);
     }
-  }, [activeRouteItem, route.mode, route.epParam, searchQuery, activeTab]);
-
+  }, [activeRouteItem, route.mode, route.epParam, route.isPlay, isCatalogLoaded, isInvalidEpisodeRoute, searchQuery, activeTab]);
   const featuredItem = useMemo(() => {
     return mediaItems.find(i => i.isFeatured) || mediaItems[0];
   }, [mediaItems]);
@@ -633,7 +653,7 @@ export default function App() {
     return result;
   }, [mediaItems, searchQuery, activeTab, selectedCategoryFilter, myListIds]);
 
-  const isWatchRoute = route.mode !== 'home' && !searchQuery.trim();
+  const isWatchRoute = (route.mode === 'details' || route.mode === 'episode' || route.mode === 'notfound') && !searchQuery.trim();
 
   return (
     <div className="min-h-screen bg-[#0d0d0d] text-[#e8e8e8] flex flex-col selection:bg-white selection:text-[#0d0d0d]">
@@ -700,7 +720,7 @@ export default function App() {
             )}
           </div>
         ) : isWatchRoute ? (
-          activeRouteItem ? (
+          route.mode !== 'notfound' && activeRouteItem && !isInvalidEpisodeRoute ? (
             <MediaPage
               item={activeRouteItem}
               allItems={mediaItems}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sparkles, Swords, Wand2, Eye, Film, ArrowUpLeft } from 'lucide-react';
 import { CategoryId, CATEGORIES_ORDERED } from '../types';
+import { getHomeUrl } from '../utils/routes';
 
 const SISTER_PORTALS = [
   {
@@ -57,10 +58,22 @@ export const BrandHub: React.FC<BrandHubProps> = ({ onSelectCategory }) => {
   return (
     <section className="max-w-7xl mx-auto px-4 md:px-8 py-5 space-y-3.5">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        {CATEGORIES_ORDERED.map((cat) => (
-          <div
+        {CATEGORIES_ORDERED.map((cat) => {
+          const tabMap: Record<string, string> = {
+            anime_seasonal: 'seasonal',
+            anime_action: 'action',
+            anime_fantasy: 'fantasy',
+            anime_drama: 'drama',
+            anime_movies: 'movies'
+          };
+          return (
+          <a
             key={cat.id}
-            onClick={() => onSelectCategory(cat.id)}
+            href={getHomeUrl(tabMap[cat.id] || 'home')}
+            onClick={(e) => {
+              e.preventDefault();
+              onSelectCategory(cat.id);
+            }}
             className="group relative cursor-pointer rounded-xl p-3.5 bg-gradient-to-b from-[#171717] to-[#111111] border border-[#262626] hover:border-white/70 shadow-md hover:shadow-[0_4px_20px_rgba(255,255,255,0.08)] transition-all duration-200 hover:-translate-y-0.5 flex items-center gap-3 h-20"
           >
             <div className="p-2.5 rounded-xl bg-[#0d0d0d] border border-[#262626] group-hover:border-white/50 shrink-0">
@@ -75,8 +88,9 @@ export const BrandHub: React.FC<BrandHubProps> = ({ onSelectCategory }) => {
                 {cat.descriptionAr}
               </span>
             </div>
-          </div>
-        ))}
+          </a>
+          );
+        })}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
