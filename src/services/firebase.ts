@@ -17,7 +17,10 @@ let dbInstance: Firestore;
 try {
   dbInstance = initializeFirestore(
     app,
-    { experimentalAutoDetectLongPolling: true },
+    {
+      experimentalForceLongPolling: true,
+      ignoreUndefinedProperties: true
+    },
     databaseId
   );
 } catch {

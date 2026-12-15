@@ -1,5 +1,6 @@
 import { MediaItem, AdSettings } from '../types';
 import { INITIAL_MEDIA_ITEMS } from '../data/mockData';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { db, getAuthInstance, getExistingAuth } from './firebase';
 import {
   GoogleAuthProvider,
@@ -105,12 +106,96 @@ function logFirestoreError(error: unknown, operationType: OperationType, path: s
 let isInitializingCloud = false;
 let initPromise: Promise<MediaItem[]> | null = null;
 
+function isTransientOfflineError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err || '')).toLowerCase();
+  const code = String((err as any)?.code || '').toLowerCase();
+  return (
+    code === 'unavailable' ||
+    msg.includes('client is offline') ||
+    msg.includes('could not reach cloud firestore backend') ||
+    msg.includes('failed to get document because the client is offline') ||
+    msg.includes('unavailable')
+  );
+}
+
+function decodeFirestoreRestValue(val: any): any {
+  if (!val || typeof val !== 'object') return undefined;
+  if ('stringValue' in val) return val.stringValue;
+  if ('booleanValue' in val) return Boolean(val.booleanValue);
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('timestampValue' in val) return val.timestampValue;
+  if ('nullValue' in val) return null;
+  if ('arrayValue' in val) return (val.arrayValue.values || []).map(decodeFirestoreRestValue);
+  if ('mapValue' in val) {
+    const out: Record<string, any> = {};
+    const fields = val.mapValue.fields || {};
+    for (const k of Object.keys(fields)) {
+      out[k] = decodeFirestoreRestValue(fields[k]);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+async function fetchCatalogFromFirestoreRest(): Promise<MediaItem[] | null> {
+  const { projectId, firestoreDatabaseId, apiKey } = firebaseConfig;
+  if (!projectId || !firestoreDatabaseId || !apiKey) return null;
+  const endpoint = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${firestoreDatabaseId}/documents:runQuery?key=${apiKey}`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: EGYANIME_MEDIA_COLLECTION }],
+        limit: 500
+      }
+    })
+  });
+  if (!res.ok) return null;
+  const rows = await res.json();
+  if (!Array.isArray(rows)) return null;
+  const items: MediaItem[] = [];
+  for (const row of rows) {
+    const docObj = row?.document;
+    if (!docObj?.fields) continue;
+    const decoded: Record<string, any> = {};
+    for (const k of Object.keys(docObj.fields)) {
+      decoded[k] = decodeFirestoreRestValue(docObj.fields[k]);
+    }
+    if (!decoded.id && docObj.name) {
+      decoded.id = String(docObj.name).split('/').pop();
+    }
+    const normalized = normalizeMediaItem(decoded);
+    if (normalized) items.push(normalized);
+  }
+  return items;
+}
+
+async function checkCatalogMetaFromFirestoreRest(): Promise<{ ok: boolean; seeded: boolean }> {
+  const { projectId, firestoreDatabaseId, apiKey } = firebaseConfig;
+  if (!projectId || !firestoreDatabaseId || !apiKey) return { ok: false, seeded: false };
+  const endpoint = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${firestoreDatabaseId}/documents/${EGYANIME_SETTINGS_COLLECTION}/${EGYANIME_CATALOG_META_DOC}?key=${apiKey}`;
+  const res = await fetch(endpoint);
+  if (res.status === 404) return { ok: true, seeded: false };
+  if (!res.ok) return { ok: false, seeded: false };
+  const data = await res.json();
+  const seeded = Boolean(data?.fields?.seeded?.booleanValue);
+  return { ok: true, seeded };
+}
+
 export async function testFirestoreConnection(): Promise<void> {
   try {
     await getDocFromServer(doc(db, EGYANIME_SETTINGS_COLLECTION, EGYANIME_CATALOG_META_DOC));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Firestore client is offline. Please check your Firebase configuration.');
+    if (isTransientOfflineError(error)) {
+      try {
+        const restHealth = await checkCatalogMetaFromFirestoreRest();
+        if (restHealth.ok) return;
+      } catch {
+        // ignore secondary REST check errors
+      }
+      console.warn('Firestore SDK waiting for connection; using cached/REST fallback.');
     }
   }
 }
@@ -247,16 +332,38 @@ export async function fetchGlobalMediaCatalog(): Promise<MediaItem[]> {
     isInitializingCloud = true;
     try {
       const colRef = collection(db, EGYANIME_MEDIA_COLLECTION);
-      let snapshot;
+      let snapshot: any = null;
+      let serverSdkFailed = false;
       try {
         snapshot = await getDocsFromServer(colRef);
-      } catch {
-        snapshot = await getDocs(colRef);
+      } catch (serverErr) {
+        serverSdkFailed = true;
+        if (!isTransientOfflineError(serverErr)) {
+          throw serverErr;
+        }
       }
 
-      if (!snapshot.empty) {
+      if (serverSdkFailed) {
+        try {
+          const restItems = await fetchCatalogFromFirestoreRest();
+          if (restItems && restItems.length > 0) {
+            const sorted = sortMediaItems(restItems);
+            localStorage.setItem(EGYANIME_MEDIA_STORAGE_KEY, JSON.stringify(sorted));
+            return sorted;
+          }
+        } catch {
+          // continue to SDK/local fallback
+        }
+        try {
+          snapshot = await getDocs(colRef);
+        } catch {
+          return getStoredMediaItems();
+        }
+      }
+
+      if (snapshot && !snapshot.empty) {
         const items: MediaItem[] = [];
-        snapshot.forEach(docSnap => {
+        snapshot.forEach((docSnap: any) => {
           const item = normalizeMediaItem({ id: docSnap.id, ...docSnap.data() });
           if (item) items.push(item);
         });
@@ -264,6 +371,10 @@ export async function fetchGlobalMediaCatalog(): Promise<MediaItem[]> {
         localStorage.setItem(EGYANIME_MEDIA_STORAGE_KEY, JSON.stringify(sorted));
         await markCatalogSeeded();
         return sorted;
+      }
+
+      if (serverSdkFailed) {
+        return getStoredMediaItems();
       }
 
       let alreadySeeded = false;
@@ -277,6 +388,9 @@ export async function fetchGlobalMediaCatalog(): Promise<MediaItem[]> {
         }
         alreadySeeded = metaSnap.exists() && Boolean(metaSnap.data()?.seeded);
       } catch (metaErr) {
+        if (isTransientOfflineError(metaErr)) {
+          return getStoredMediaItems();
+        }
         logFirestoreError(metaErr, OperationType.GET, `${EGYANIME_SETTINGS_COLLECTION}/${EGYANIME_CATALOG_META_DOC}`);
       }
 
@@ -295,7 +409,9 @@ export async function fetchGlobalMediaCatalog(): Promise<MediaItem[]> {
       localStorage.setItem(EGYANIME_MEDIA_STORAGE_KEY, JSON.stringify(INITIAL_MEDIA_ITEMS));
       return INITIAL_MEDIA_ITEMS;
     } catch (err) {
-      logFirestoreError(err, OperationType.LIST, EGYANIME_MEDIA_COLLECTION);
+      if (!isTransientOfflineError(err)) {
+        logFirestoreError(err, OperationType.LIST, EGYANIME_MEDIA_COLLECTION);
+      }
       return getStoredMediaItems();
     } finally {
       isInitializingCloud = false;
@@ -346,11 +462,15 @@ export const subscribeToGlobalMediaCatalog = (
       }
       onUpdate(sorted);
     }, (error) => {
-      logFirestoreError(error, OperationType.LIST, EGYANIME_MEDIA_COLLECTION);
+      if (!isTransientOfflineError(error)) {
+        logFirestoreError(error, OperationType.LIST, EGYANIME_MEDIA_COLLECTION);
+      }
       onStatusChange?.('error', error.message);
     });
   } catch (err: any) {
-    logFirestoreError(err, OperationType.LIST, EGYANIME_MEDIA_COLLECTION);
+    if (!isTransientOfflineError(err)) {
+      logFirestoreError(err, OperationType.LIST, EGYANIME_MEDIA_COLLECTION);
+    }
     onStatusChange?.('error', err?.message);
     return () => {};
   }
@@ -631,7 +751,9 @@ export const subscribeToAdSettings = (onUpdate: (settings: AdSettings) => void) 
         onUpdate(formatted);
       }
     }, (err) => {
-      logFirestoreError(err, OperationType.GET, `${EGYANIME_SETTINGS_COLLECTION}/ads`);
+      if (!isTransientOfflineError(err)) {
+        logFirestoreError(err, OperationType.GET, `${EGYANIME_SETTINGS_COLLECTION}/ads`);
+      }
     });
   } catch {
     return () => {};

@@ -8,7 +8,7 @@ const SITE_NAME = 'ايجي أنمي EgyAnime';
 const SITEMAP_CHUNK_SIZE = 5000;
 
 const SISTER_SAME_AS = [
-  'https://kube-movie.mmmi10na1010.workers.dev/',
+  'https://kubee.mmmi10na1010.workers.dev/',
   'https://egy-turk.mmmi10na1010.workers.dev/',
   'https://egyflix.mmmi10na1010.workers.dev/'
 ];
@@ -869,7 +869,7 @@ function injectCatalogSeoIntoHtml(html, origin, tab, items, searchQuery = '') {
     meta.heading
   )}</h1><p style="color:#a3a3a3;font-size:14px;">${escapeHtml(
     meta.description
-  )}</p></header><nav style="margin:16px 0;"><a href="/">الرئيسية</a> | <a href="/?tab=seasonal">أنميات الموسم</a> | <a href="/?tab=action">أكشن وشونين</a> | <a href="/?tab=fantasy">فانتازيا وإيسيكاي</a> | <a href="/?tab=drama">دراما وغموض</a> | <a href="/?tab=movies">أفلام أنمي</a> | <a href="/?tab=series">قائمة الأنمي</a> | <a href="https://kube-movie.mmmi10na1010.workers.dev/">كيوبي موفي KuBe Movie</a> | <a href="https://egy-turk.mmmi10na1010.workers.dev/">ايجي تورك EGY TURK</a> | <a href="https://egyflix.mmmi10na1010.workers.dev/">ايجي فليكس EGYFLIX</a></nav><section><h2>${escapeHtml(meta.heading)}</h2><ul style="line-height:2;">${catalogLinksHtml}</ul></section></article></div>`;
+  )}</p></header><nav style="margin:16px 0;"><a href="/">الرئيسية</a> | <a href="/?tab=seasonal">أنميات الموسم</a> | <a href="/?tab=action">أكشن وشونين</a> | <a href="/?tab=fantasy">فانتازيا وإيسيكاي</a> | <a href="/?tab=drama">دراما وغموض</a> | <a href="/?tab=movies">أفلام أنمي</a> | <a href="/?tab=series">قائمة الأنمي</a> | <a href="https://kubee.mmmi10na1010.workers.dev/">كيوبي موفي KuBe Movie</a> | <a href="https://egy-turk.mmmi10na1010.workers.dev/">ايجي تورك EGY TURK</a> | <a href="https://egyflix.mmmi10na1010.workers.dev/">ايجي فليكس EGYFLIX</a></nav><section><h2>${escapeHtml(meta.heading)}</h2><ul style="line-height:2;">${catalogLinksHtml}</ul></section></article></div>`;
 
   let out = html;
   out = out.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(meta.title)}</title>`);
@@ -1080,6 +1080,31 @@ export default {
       const target = new URL('/', origin);
       if (url.search) target.search = url.search;
       return Response.redirect(target.toString(), 301);
+    }
+
+    // Edge poster proxy for anti-hotlink thumbnails
+    const posterProxyMatch = url.pathname.match(/^\/poster-cdn\/([a-zA-Z0-9._-]+)$/);
+    if (posterProxyMatch) {
+      const thumbFile = posterProxyMatch[1];
+      const upstreamUrl = `https://e.cimalight.co/uploads/thumbs/${thumbFile}`;
+      try {
+        const imgRes = await fetch(upstreamUrl, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36",
+            "Referer": "https://e.cimalight.co/"
+          }
+        });
+        if (!imgRes.ok) {
+          return new Response("Poster Not Found", { status: 404 });
+        }
+        const headers = new Headers();
+        headers.set("content-type", imgRes.headers.get("content-type") || "image/jpeg");
+        headers.set("cache-control", "public, max-age=604800");
+        headers.set("access-control-allow-origin", "*");
+        return new Response(imgRes.body, { status: 200, headers });
+      } catch {
+        return new Response("Upstream Error", { status: 502 });
+      }
     }
 
     const isWatchPath = /^\/watch(\/|$)/.test(url.pathname);
